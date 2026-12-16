@@ -38,9 +38,9 @@ jobs:
 
                   npm version "$VERSION" --no-git-tag-version --allow-same-version
 
-                  node <<'NODE'
+                  RELEASE_VERSION="$VERSION" node <<'NODE'
                   const fs = require('fs');
-                  const version = process.env.RELEASE_VERSION;
+                  const version = (process.env.RELEASE_VERSION || '').replace(/^v/i, '');
 
                   const replacements = [
                     ['src/skill-logo/block.json', /"version":\s*"[^"]+"/, `"version": "${version}"`],
