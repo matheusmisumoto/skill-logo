@@ -197,7 +197,20 @@ function tech_stack_skill_logo_get_allowed_svg_tags() {
 			'x2' => true,
 			'y2' => true,
 			'gradientUnits' => true,
+			'gradientunits' => true,
 			'gradientTransform' => true,
+			'gradienttransform' => true,
+		),
+		'lineargradient' => array(
+			'id' => true,
+			'x1' => true,
+			'y1' => true,
+			'x2' => true,
+			'y2' => true,
+			'gradientUnits' => true,
+			'gradientunits' => true,
+			'gradientTransform' => true,
+			'gradienttransform' => true,
 		),
 		'radialGradient' => array(
 			'id' => true,
@@ -207,12 +220,27 @@ function tech_stack_skill_logo_get_allowed_svg_tags() {
 			'fx' => true,
 			'fy' => true,
 			'gradientUnits' => true,
+			'gradientunits' => true,
 			'gradientTransform' => true,
+			'gradienttransform' => true,
+		),
+		'radialgradient' => array(
+			'id' => true,
+			'cx' => true,
+			'cy' => true,
+			'r' => true,
+			'fx' => true,
+			'fy' => true,
+			'gradientUnits' => true,
+			'gradientunits' => true,
+			'gradientTransform' => true,
+			'gradienttransform' => true,
 		),
 		'stop' => array(
 			'offset' => true,
 			'stop-color' => true,
 			'stop-opacity' => true,
+			'style' => true,
 		),
 		'mask' => array(
 			'id' => true,
@@ -222,13 +250,22 @@ function tech_stack_skill_logo_get_allowed_svg_tags() {
 			'height' => true,
 			'fill' => true,
 		),
+		'clipPath' => array(
+			'id' => true,
+			'transform' => true,
+			'clipPathUnits' => true,
+			'clippathunits' => true,
+		),
 		'clippath' => array(
 			'id' => true,
 			'transform' => true,
+			'clipPathUnits' => true,
+			'clippathunits' => true,
 		),
 		'pattern' => array(
 			'id' => true,
 			'patternUnits' => true,
+			'patternunits' => true,
 			'width' => true,
 			'height' => true,
 			'viewBox' => true,
@@ -331,7 +368,7 @@ function tech_stack_skill_logo_parse_svg_markup( $svg_markup ) {
 	$content = '';
 
 	foreach ( $svg->childNodes as $child_node ) {
-		$content .= $document->saveXML( $child_node );
+		$content .= $document->saveXML( $child_node, LIBXML_NOEMPTYTAG );
 	}
 
 	return array(
@@ -859,18 +896,35 @@ function tech_stack_render_svg_sprite_sheet() {
         return;
     }
 
-    ?>
-    <svg class="skill-logo__sprite-sheet" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;">
-        <?php foreach ( $used_logos as $logo_key ) : ?>
-            <?php if ( isset( $svg_library[ $logo_key ] ) ) : ?>
-                <?php $logo = $svg_library[ $logo_key ]; ?>
-                <symbol id="<?php echo esc_attr( $logo['symbolId'] ?? 'skill-logo-' . $logo_key ); ?>" viewBox="<?php echo esc_attr( $logo['viewBox'] ); ?>">
-                    <?php echo wp_kses( $logo['content'], tech_stack_skill_logo_get_allowed_svg_tags() ); ?>
-                </symbol>
-            <?php endif; ?>
+	$symbols_markup = '';
 
-        <?php endforeach; ?>
-    </svg>
-<?php
+	foreach ( $used_logos as $logo_key ) {
+		if ( ! isset( $svg_library[ $logo_key ] ) ) {
+			continue;
+		}
+
+		$logo = $svg_library[ $logo_key ];
+		$symbol_id = $logo['symbolId'] ?? 'skill-logo-' . $logo_key;
+		$symbols_markup .= sprintf(
+			'<symbol id="%s" viewBox="%s">%s</symbol>',
+			esc_attr( $symbol_id ),
+			esc_attr( $logo['viewBox'] ),
+			$logo['content']
+		);
+	}
+
+	if ( '' === $symbols_markup ) {
+		return;
+	}
+
+	$allowed_svg_tags = tech_stack_skill_logo_get_allowed_svg_tags();
+	$allowed_svg_tags['svg']['style'] = true;
+
+	$sprite_sheet = sprintf(
+		'<svg class="skill-logo__sprite-sheet" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;">%s</svg>',
+		$symbols_markup
+	);
+
+	echo wp_kses( $sprite_sheet, $allowed_svg_tags );
 }
 add_action( 'wp_body_open', 'tech_stack_render_svg_sprite_sheet' );
